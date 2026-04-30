@@ -1,5 +1,7 @@
+
 from flask import Flask, request, make_response
 import sqlite3
+import base64
 
 app = Flask(__name__)
 
@@ -54,6 +56,19 @@ def login():
     conn.close()
     
     return resp
+
+@app.route('/forgot-password', methods=['POST'])
+def forgot_password():
+    email = request.form.get('email')
+    # Token predictibil si reutilizabil (Vulnerabilitatea 4.6)
+    predictable_token = base64.b64encode(email.encode('utf-8')).decode('utf-8')
+    
+    conn = get_db_connection()
+    conn.execute("UPDATE users SET reset_token = ? WHERE email = ?", (predictable_token, email))
+    conn.commit()
+    conn.close()
+    
+    return f"Link resetare: /reset-password?token={predictable_token}"
 
 if __name__ == '__main__':
     # Aplicația rulează pe toate interfețele locale, portul 5000
